@@ -54,6 +54,9 @@
 #include "drivers/accgyro/accgyro_spi_lsm6dso.h"
 #include "drivers/accgyro/accgyro_spi_lsm6dsv16x.h"
 
+// W688 IMU driver
+#include "drivers/accgyro/accgyro_spi_w688.h"
+
 #include "drivers/accgyro/accgyro_spi_mpu6000.h"
 #include "drivers/accgyro/accgyro_spi_mpu6500.h"
 #include "drivers/accgyro/accgyro_spi_mpu9250.h"
@@ -499,6 +502,15 @@ STATIC_UNIT_TESTED gyroHardware_e gyroDetect(gyroDev_t *dev)
     case GYRO_LSM6DSO:
         if (lsm6dsoSpiGyroDetect(dev)) {
             gyroHardware = GYRO_LSM6DSO;
+            break;
+        }
+        FALLTHROUGH;
+#endif
+
+#ifdef USE_ACCGYRO_W688
+    case GYRO_W688:
+        if (w688SpiGyroDetect(dev)) {
+            gyroHardware = GYRO_W688;
             break;
         }
         FALLTHROUGH;

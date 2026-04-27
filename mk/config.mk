@@ -1,6 +1,5 @@
 
-CONFIGS_REPO_URL ?= https://github.com/betaflight/config
-# handle only this directory as config submodule
+# handle only this directory as in-tree config directory
 CONFIGS_SUBMODULE_DIR := src/config
 BASE_CONFIGS           = $(sort $(notdir $(patsubst %/,%,$(dir $(wildcard $(CONFIG_DIR)/configs/*/config.h)))))
 
@@ -10,7 +9,7 @@ endif
 
 ifneq ($(filter-out %_sdk %_install test% %_clean clean% %-print %.hex %.h hex checks help configs $(BASE_TARGETS) $(BASE_CONFIGS),$(MAKECMDGOALS)),)
 ifeq ($(wildcard $(CONFIG_DIR)/configs/),)
-$(error `$(CONFIG_DIR)` not found. Have you hydrated configuration using: 'make configs'?)
+$(error `$(CONFIG_DIR)` not found. Expected in-tree configs under `src/config` or set CONFIG_DIR to a valid config directory.)
 endif
 endif
 
@@ -60,23 +59,16 @@ EXST = yes
 endif
 
 else #exists
-$(error `$(CONFIG_HEADER_FILE)` not found. Have you hydrated configuration using: 'make configs'?)
+$(error `$(CONFIG_HEADER_FILE)` not found. Ensure the target config exists under `$(CONFIG_DIR)/configs`.)
 endif #CONFIG_HEADER_FILE exists
 endif #config
 
 .PHONY: configs
 configs:
-ifeq ($(shell realpath "$(CONFIG_DIR)"),$(shell realpath "$(CONFIGS_SUBMODULE_DIR)"))
-	@echo "Updating config submodule: $(CONFIGS_SUBMODULE_DIR)"
-	$(V1) git submodule update --init -- "$(CONFIGS_SUBMODULE_DIR)" || { echo "Config submodule update failed. Please check your git configuration."; exit 1; }
-	@echo "Submodule update succeeded."
+ifeq ($(wildcard $(CONFIG_DIR)/configs/),)
+	$(error `$(CONFIG_DIR)` not found. Expected in-tree configs under `src/config` or set CONFIG_DIR to a valid config directory.)
 else
-ifeq ($(wildcard $(CONFIG_DIR)),)
-	@echo "Hydrating clone for configs: $(CONFIG_DIR)"
-	$(V1) git clone --depth=1 $(CONFIGS_REPO_URL) "$(CONFIG_DIR)"
-else
-	$(V1) git -C "$(CONFIG_DIR)" pull --ff-only origin
-endif
+	@echo "Configs already available in $(CONFIG_DIR)"
 endif
 
 $(BASE_CONFIGS):

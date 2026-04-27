@@ -66,7 +66,8 @@ typedef enum {
     GYRO_ICM45686,
     GYRO_ICM40609D,
     GYRO_IIM42652,
-    GYRO_VIRTUAL
+    GYRO_VIRTUAL,
+    GYRO_W688
 } gyroHardware_e;
 
 typedef enum {
@@ -88,6 +89,10 @@ typedef enum {
     GYRO_RATE_8_kHz,
     GYRO_RATE_9_kHz,
     GYRO_RATE_32_kHz,
+    GYRO_RATE_896_Hz,
+    GYRO_RATE_1793_Hz,
+    GYRO_RATE_3587_Hz,
+    GYRO_RATE_7174_Hz
 } gyroRateKHz_e;
 
 typedef enum {

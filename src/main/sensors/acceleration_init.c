@@ -57,6 +57,9 @@
 #include "drivers/accgyro/accgyro_spi_mpu6500.h"
 #include "drivers/accgyro/accgyro_spi_mpu9250.h"
 
+// W688 IMU driver
+#include "drivers/accgyro/accgyro_spi_w688.h"
+
 #include "config/config.h"
 
 #include "drivers/bus_spi.h"
@@ -288,6 +291,15 @@ retry:
     case ACC_LSM6DSO:
         if (lsm6dsoSpiAccDetect(dev)) {
             accHardware = ACC_LSM6DSO;
+            break;
+        }
+        FALLTHROUGH;
+#endif
+
+#ifdef USE_ACCGYRO_W688
+    case ACC_W688:
+        if (w688SpiAccDetect(dev)) {
+            accHardware = ACC_W688;
             break;
         }
         FALLTHROUGH;
