@@ -57,7 +57,8 @@ typedef enum {
     ACC_IIM42652,
     ACC_VIRTUAL_ACC,
     ACC_W688,
-    ACC_W689
+    ACC_W689,
+    ACC_ICM42670
 } accelerationSensor_e;
 
 typedef struct acc_s {

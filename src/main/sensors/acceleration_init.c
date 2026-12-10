@@ -222,8 +222,9 @@ retry:
         FALLTHROUGH;
 #endif
 
-#if defined(USE_ACC_SPI_ICM42605) || defined(USE_ACC_SPI_ICM42688P) || defined(USE_ACCGYRO_IIM42652) || defined(USE_ACCGYRO_IIM42653)
+#if defined(USE_ACC_SPI_ICM42605) || defined(USE_ACC_SPI_ICM42670) || defined(USE_ACC_SPI_ICM42688P) || defined(USE_ACCGYRO_IIM42652) || defined(USE_ACCGYRO_IIM42653)
     case ACC_ICM42605:
+    case ACC_ICM42670:
     case ACC_ICM42688P:
     case ACC_IIM42652:
     case ACC_IIM42653:
@@ -231,6 +232,9 @@ retry:
             switch (dev->mpuDetectionResult.sensor) {
             case ICM_42605_SPI:
                 accHardware = ACC_ICM42605;
+                break;
+            case ICM_42670_SPI:
+                accHardware = ACC_ICM42670;
                 break;
             case ICM_42688P_SPI:
                 accHardware = ACC_ICM42688P;

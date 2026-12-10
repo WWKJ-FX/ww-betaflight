@@ -68,7 +68,8 @@ typedef enum {
     GYRO_IIM42652,
     GYRO_VIRTUAL,
     GYRO_W688,
-    GYRO_W689
+    GYRO_W689,
+    GYRO_ICM42670
 } gyroHardware_e;
 
 typedef enum {
