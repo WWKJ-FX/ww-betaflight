@@ -167,7 +167,8 @@ const char * const lookupTableAccHardware[] = {
     "IIM42652",
     "VIRTUAL",
     "W688",
-    "W689"
+    "W689",
+    "ICM42670"
 };
 
 // sync with gyroHardware_e
@@ -197,7 +198,8 @@ const char * const lookupTableGyroHardware[] = {
     "IIM42652",
     "VIRTUAL",
     "W688",
-    "W689"
+    "W689",
+    "ICM42670"
 };
 
 #if defined(USE_SENSOR_NAMES) || defined(USE_BARO)

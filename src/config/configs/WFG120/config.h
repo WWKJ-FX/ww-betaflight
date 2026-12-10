@@ -42,6 +42,9 @@
 #define USE_GYRO_SPI_ICM42605
 #define USE_ACC_SPI_ICM42605
 
+#define USE_GYRO_SPI_ICM42670
+#define USE_ACC_SPI_ICM42670
+
 #define USE_GYRO_SPI_ICM42688P
 #define USE_ACC_SPI_ICM42688P
 
@@ -61,6 +64,7 @@
 #define GYRO_2_EXTI_PIN      PD10
 #define GYRO_2_ALIGN         CW180_DEG_FLIP
 #define ENSURE_MPU_DATA_READY_IS_LOW
+#define DEFAULT_GYRO_TO_USE  GYRO_CONFIG_USE_GYRO_BOTH
 
 // ---------- Baro / Mag (I2C1) ----------
 #define USE_BARO

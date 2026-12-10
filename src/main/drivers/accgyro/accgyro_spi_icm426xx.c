@@ -28,7 +28,7 @@
 
 #include "platform.h"
 
-#if defined(USE_GYRO_SPI_ICM42605) || defined(USE_GYRO_SPI_ICM42688P) || defined(USE_ACCGYRO_IIM42652) || defined(USE_ACCGYRO_IIM42653)
+#if defined(USE_GYRO_SPI_ICM42605) || defined(USE_GYRO_SPI_ICM42670) || defined(USE_ACC_SPI_ICM42670) || defined(USE_GYRO_SPI_ICM42688P) || defined(USE_ACCGYRO_IIM42652) || defined(USE_ACCGYRO_IIM42653)
 
 #include "common/axis.h"
 #include "common/utils.h"
@@ -134,6 +134,29 @@
 #define ICM426XX_INTF_CONFIG1_CLKIN                 (1 << 2)
 #define ICM426XX_INTF_CONFIG5_PIN9_FUNCTION_MASK    (3 << 1)   // PIN9 mode config
 #define ICM426XX_INTF_CONFIG5_PIN9_FUNCTION_CLKIN   (2 << 1)   // PIN9 as CLKIN
+
+// ICM-42670-P bank 0 register map differs from the ICM-426xx family.
+#define ICM42670_RA_MCLK_RDY                        0x00
+#define ICM42670_RA_SIGNAL_PATH_RESET               0x02
+#define ICM42670_SIGNAL_PATH_RESET_SOFT_RESET       (1 << 4)
+#define ICM42670_RA_INT_CONFIG                      0x06
+#define ICM42670_INT1_MODE_PULSED                   (0 << 2)
+#define ICM42670_INT1_DRIVE_CIRCUIT_PP              (1 << 1)
+#define ICM42670_INT1_POLARITY_ACTIVE_HIGH          (1 << 0)
+#define ICM42670_RA_ACCEL_DATA_X1                   0x0B
+#define ICM42670_RA_GYRO_DATA_X1                    0x11
+#define ICM42670_RA_PWR_MGMT0                       0x1F
+#define ICM42670_PWR_MGMT0_ACCEL_MODE_LN            (3 << 0)
+#define ICM42670_PWR_MGMT0_GYRO_MODE_LN             (3 << 2)
+#define ICM42670_RA_GYRO_CONFIG0                    0x20
+#define ICM42670_RA_ACCEL_CONFIG0                   0x21
+#define ICM42670_RA_GYRO_CONFIG1                    0x23
+#define ICM42670_RA_ACCEL_CONFIG1                   0x24
+#define ICM42670_RA_INT_SOURCE0                     0x2B
+#define ICM42670_UI_DRDY_INT1_EN                    (1 << 3)
+#define ICM42670_ODR_1600HZ                         0x05
+#define ICM42670_GYRO_CONFIG1_LN_FILTER             0x30
+#define ICM42670_ACCEL_CONFIG1_LPF_180HZ            0x01
 
 typedef enum {
     ODR_CONFIG_8K = 0,
@@ -270,9 +293,23 @@ static void icm426xxSoftReset(const extDevice_t *dev)
     delay(1);
 }
 
+static void icm42670SoftReset(const extDevice_t *dev)
+{
+    spiWriteReg(dev, ICM42670_RA_SIGNAL_PATH_RESET, ICM42670_SIGNAL_PATH_RESET_SOFT_RESET);
+    delay(10);
+}
+
 uint8_t icm426xxSpiDetect(const extDevice_t *dev)
 {
     delay(1);                          // power-on time
+#if defined(USE_GYRO_SPI_ICM42670) || defined(USE_ACC_SPI_ICM42670)
+    if (spiReadRegMsk(dev, MPU_RA_WHO_AM_I) == ICM42670_WHO_AM_I_CONST) {
+        icm42670SoftReset(dev);
+        if (spiReadRegMsk(dev, MPU_RA_WHO_AM_I) == ICM42670_WHO_AM_I_CONST) {
+            return ICM_42670_SPI;
+        }
+    }
+#endif
     icm426xxSoftReset(dev);
     spiWriteReg(dev, ICM426XX_RA_PWR_MGMT0, 0x00);
 
@@ -298,6 +335,11 @@ uint8_t icm426xxSpiDetect(const extDevice_t *dev)
         case IIM42653_WHO_AM_I_CONST:
             icmDetected = IIM_42653_SPI;
             break;
+#if defined(USE_GYRO_SPI_ICM42670) || defined(USE_ACC_SPI_ICM42670)
+        case ICM42670_WHO_AM_I_CONST:
+            icmDetected = ICM_42670_SPI;
+            break;
+#endif
         default:
             icmDetected = MPU_NONE;
             break;
@@ -330,6 +372,7 @@ bool icm426xxSpiAccDetect(accDev_t *acc)
 {
     switch (acc->mpuDetectionResult.sensor) {
     case ICM_42605_SPI:
+    case ICM_42670_SPI:
     case ICM_42688P_SPI:
     case IIM_42652_SPI:
     case IIM_42653_SPI:
@@ -433,6 +476,47 @@ void icm426xxGyroInit(gyroDev_t *gyro)
     delay(15);
 }
 
+static void icm42670GyroInit(gyroDev_t *gyro)
+{
+    const extDevice_t *dev = &gyro->dev;
+
+    spiSetClkDivisor(dev, spiCalculateDivider(ICM426XX_MAX_SPI_CLK_HZ));
+
+    mpuGyroInit(gyro);
+    gyro->accDataReg = ICM42670_RA_ACCEL_DATA_X1;
+    gyro->gyroDataReg = ICM42670_RA_GYRO_DATA_X1;
+
+    icm42670SoftReset(dev);
+    spiWriteReg(dev, ICM42670_RA_PWR_MGMT0,
+        ICM42670_PWR_MGMT0_ACCEL_MODE_LN | ICM42670_PWR_MGMT0_GYRO_MODE_LN);
+    for (unsigned i = 0; i < 50 && spiReadRegMsk(dev, ICM42670_RA_MCLK_RDY) == 0; i++) {
+        delay(1);
+    }
+    delay(30);
+
+    // The ICM-42670 low-noise path has a fixed gyro AAF. Keep the UI filter
+    // out of the signal path and use the datasheet's 180Hz accelerometer LPF.
+    spiWriteReg(dev, ICM42670_RA_GYRO_CONFIG1, ICM42670_GYRO_CONFIG1_LN_FILTER);
+    spiWriteReg(dev, ICM42670_RA_ACCEL_CONFIG1, ICM42670_ACCEL_CONFIG1_LPF_180HZ);
+
+    // Configure INT1 as active-high push-pull pulse and route UI data-ready.
+    spiWriteReg(dev, ICM42670_RA_INT_CONFIG,
+        ICM42670_INT1_MODE_PULSED |
+        ICM42670_INT1_DRIVE_CIRCUIT_PP |
+        ICM42670_INT1_POLARITY_ACTIVE_HIGH);
+    spiWriteReg(dev, ICM42670_RA_INT_SOURCE0, ICM42670_UI_DRDY_INT1_EN);
+
+    // Disable AFSR to avoid the shared ICM-42xxx stuck-gyro issue.
+    uint8_t intfConfig1Value = spiReadRegMsk(dev, ICM426XX_INTF_CONFIG1);
+    intfConfig1Value &= ~ICM426XX_INTF_CONFIG1_AFSR_MASK;
+    intfConfig1Value |= ICM426XX_INTF_CONFIG1_AFSR_DISABLE;
+    spiWriteReg(dev, ICM426XX_INTF_CONFIG1, intfConfig1Value);
+
+    spiWriteReg(dev, ICM42670_RA_GYRO_CONFIG0, ICM42670_ODR_1600HZ);
+    spiWriteReg(dev, ICM42670_RA_ACCEL_CONFIG0, ICM42670_ODR_1600HZ);
+    delay(15);
+}
+
 bool icm426xxSpiGyroDetect(gyroDev_t *gyro)
 {
     switch (gyro->mpuDetectionResult.sensor) {
@@ -444,6 +528,11 @@ bool icm426xxSpiGyroDetect(gyroDev_t *gyro)
     case IIM_42653_SPI:
         gyro->scale = GYRO_SCALE_4000DPS;
         break;
+    case ICM_42670_SPI:
+        gyro->scale = GYRO_SCALE_2000DPS;
+        gyro->initFn = icm42670GyroInit;
+        gyro->readFn = mpuGyroReadSPI;
+        return true;
     default:
         return false;
     }
@@ -458,6 +547,7 @@ static aafConfig_t getGyroAafConfig(const mpuSensor_e gyroModel, const aafConfig
 {
     switch (gyroModel){
     case ICM_42605_SPI:
+    case ICM_42670_SPI:
     case IIM_42652_SPI:
     case IIM_42653_SPI:
         switch (config) {
@@ -490,4 +580,4 @@ static aafConfig_t getGyroAafConfig(const mpuSensor_e gyroModel, const aafConfig
     }
 }
 
-#endif // USE_GYRO_SPI_ICM42605 || USE_GYRO_SPI_ICM42688P || USE_ACCGYRO_IIM42652 || USE_ACCGYRO_IIM42653
+#endif // USE_GYRO_SPI_ICM42605 || USE_GYRO_SPI_ICM42670 || USE_ACC_SPI_ICM42670 || USE_GYRO_SPI_ICM42688P || USE_ACCGYRO_IIM42652 || USE_ACCGYRO_IIM42653

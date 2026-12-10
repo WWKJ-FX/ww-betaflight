@@ -99,6 +99,11 @@ uint16_t gyroSetSampleRate(gyroDev_t *gyro)
             gyroSampleRateHz = 6400;
             accSampleRateHz = 1600;
             break;
+        case ICM_42670_SPI:
+            gyro->gyroRateKHz = GYRO_RATE_1600_Hz;
+            gyroSampleRateHz = 1600;
+            accSampleRateHz = 1600;
+            break;
         default:
             gyro->gyroRateKHz = GYRO_RATE_8_kHz;
             gyroSampleRateHz = 8000;
