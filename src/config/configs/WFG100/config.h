@@ -50,7 +50,7 @@
 
 #ifndef USE_MAG
 #define USE_MAG
-// #define USE_MAG_IST8310
+#define USE_MAG_IST8310
 #define USE_MAG_QMC5883
 #endif
 
@@ -161,8 +161,10 @@
 
 #define BARO_I2C_INSTANCE I2CDEV_2
 #define MAG_I2C_INSTANCE I2CDEV_2
-#define MAG_I2C_ADDRESS      13  //QMC5883地址应设为13；IST8310地址应设为14！
-#define MAG_ALIGN            CW180_DEG
+#define MAG_I2C_ADDRESS      0  // 0 lets each driver probe its native address: QMC5883L 0x0D, QMC5883P 0x2C, IST8310 0x0E
+#define MAG_ALIGN            ALIGN_DEFAULT
+#define MAG_ALIGN_IST8310    CW0_DEG
+#define MAG_ALIGN_QMC5883    CW180_DEG
 
 #define DEFAULT_RX_FEATURE FEATURE_RX_SERIAL
 #define SERIALRX_UART SERIAL_PORT_USART6

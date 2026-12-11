@@ -102,6 +102,18 @@ static uint32_t compassReadIntervalUs = TASK_PERIOD_HZ(TASK_COMPASS_RATE_HZ);
 #ifndef MAG_ALIGN
 #define MAG_ALIGN ALIGN_DEFAULT
 #endif
+
+#if defined(MAG_ALIGN_IST8310) || defined(MAG_ALIGN_QMC5883)
+#define USE_DETECTED_MAG_ALIGNMENT
+#endif
+
+#ifndef MAG_ALIGN_IST8310
+#define MAG_ALIGN_IST8310 MAG_ALIGN
+#endif
+#ifndef MAG_ALIGN_QMC5883
+#define MAG_ALIGN_QMC5883 MAG_ALIGN
+#endif
+
 #ifndef MAG_ALIGN_ROLL
 #define MAG_ALIGN_ROLL 0
 #endif
@@ -173,7 +185,25 @@ void compassPreInit(void)
 }
 
 #if !defined(SIMULATOR_BUILD)
-static bool compassDetect(magDev_t *magDev, uint8_t *alignment)
+static sensor_align_e getDetectedMagAlignment(magSensor_e magHardware)
+{
+    switch (magHardware) {
+#ifdef USE_MAG_IST8310
+    case MAG_IST8310:
+        return MAG_ALIGN_IST8310;
+#endif
+
+#ifdef USE_MAG_QMC5883
+    case MAG_QMC5883:
+        return MAG_ALIGN_QMC5883;
+#endif
+
+    default:
+        return MAG_ALIGN;
+    }
+}
+
+static bool compassDetect(magDev_t *magDev, sensor_align_e *alignment)
 {
     *alignment = MAG_ALIGN;
 
@@ -349,6 +379,7 @@ static bool compassDetect(magDev_t *magDev, uint8_t *alignment)
     }
 
     detectedSensors[SENSOR_INDEX_MAG] = magHardware;
+    *alignment = getDetectedMagAlignment(magHardware);
     sensorsSet(SENSOR_MAG);
     return true;
 }
@@ -376,11 +407,17 @@ bool compassInit(void)
     magDev.init(&magDev);
     LED1_OFF;
 
-    magDev.magAlignment = alignment;
+    sensor_align_e selectedAlignment = compassConfig()->mag_alignment;
 
-    if (compassConfig()->mag_alignment != ALIGN_DEFAULT) {
-        magDev.magAlignment = compassConfig()->mag_alignment;
+    if (selectedAlignment == ALIGN_DEFAULT) {
+        selectedAlignment = alignment;
+#ifdef USE_DETECTED_MAG_ALIGNMENT
+        // Keep the active configuration in sync so CLI reads the detected alignment.
+        compassConfigMutable()->mag_alignment = selectedAlignment;
+#endif
     }
+
+    magDev.magAlignment = selectedAlignment;
 
     buildRotationMatrixFromAngles(&magDev.rotationMatrix, &compassConfig()->mag_customAlignment);
 
