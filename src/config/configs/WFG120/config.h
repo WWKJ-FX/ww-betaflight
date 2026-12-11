@@ -75,8 +75,9 @@
 #define USE_MAG
 #define USE_MAG_QMC5883
 #define MAG_I2C_INSTANCE I2CDEV_2
-// QMC5883 常见地址 0x0D -> 13；不是默认地址时需要显式设置，否则可能不工作
-#define MAG_I2C_ADDRESS 13
+#define MAG_I2C_ADDRESS 0  // Let the driver probe QMC5883L 0x0D and QMC5883P 0x2C
+#define MAG_ALIGN ALIGN_DEFAULT
+#define MAG_ALIGN_QMC5883 CW0_DEG_FLIP
 
 // ---------- OSD (MAX7456 on SPI3) ----------
 #define USE_MAX7456
